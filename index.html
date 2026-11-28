@@ -47,11 +47,11 @@ h1{font-size:24px;margin:12px 0 4px}
  border-radius:50px;text-decoration:none;color:#fff;
  font-weight:700;font-size:16px;
  background:linear-gradient(90deg,#00bfff,#7b45ed);
- box-shadow:0 7px 20px #00bfff33
+ box-shadow:0 7px 20px #00bfff33;cursor:pointer
 }
 .btn.locked{
- background:#3a3f45;color:#9aa3aa;box-shadow:none;
- cursor:not-allowed;-webkit-tap-highlight-color:transparent
+ background:#4a4f54;color:#c3c8cc;box-shadow:none;
+ cursor:not-allowed;-webkit-user-select:none;user-select:none
 }
 .quote{font-size:11px;color:#aaa;line-height:1.5;margin:16px 0}
 .ad{
@@ -61,29 +61,12 @@ h1{font-size:24px;margin:12px 0 4px}
 .ad a{color:#00d2ff;text-decoration:none;font-weight:700}
 .note{font-size:8px;color:#555;margin-top:10px}
 </style>
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2279286329657644');
-fbq('track', 'PageView');
-</script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=2279286329657644&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code --> 
 </head>
 
 <body>
 <div class="card">
 
-<img src="https://tradewithkarol.pages.dev/profile.jpg" alt="">
+<img src="https://trader-day.pages.dev/profile.jpg" alt="">
 
 <h1>DAY TRADER తెలుగు</h1>
 <div class="sub">📚 Learning Community</div>
@@ -95,7 +78,7 @@ src="https://www.facebook.com/tr?id=2279286329657644&ev=PageView&noscript=1"
 <div class="item">💻 Educational Case Discussions</div>
 </div>
 
-<!-- No href here on purpose: the Telegram link is added by JS only after verification -->
+<!-- No href here on purpose: the Telegram link is added only after verification -->
 <a class="btn locked" id="join" role="button" aria-disabled="true">PLEASE WAIT...</a>
 
 <div class="quote">
@@ -117,89 +100,85 @@ Educational content only • No profit guarantee
 
 <script>
 (function(){
- var TG_URL="https://telegram.me/+B0WcxEhsW1c0ZTc9";
- var LABEL_WAIT="PLEASE WAIT...";
- var LABEL_ACT="SCROLL OR TAP TO CONTINUE";
- var LABEL_OK="✈️ JOIN TELEGRAM";
- var MIN_MS=3000, MOVES_NEEDED=6, CLICK_GUARD_MS=400, REPEAT_GUARD_MS=1500;
  var btn=document.getElementById("join");
- var ua=navigator.userAgent||"";
+ var LINK=["https://telegram.me/","+B0WcxEhsW1c0ZTc9"].join("");
+ var MIN_WAIT=3000, MIN_MOVES=5, LEAD_KEY="lead_sent";
 
- /* 1. Bot / headless detection */
- var isBot=false;
- try{
-  isBot = navigator.webdriver===true
-   || /HeadlessChrome|PhantomJS|Headless|Selenium|Puppeteer|Playwright|Lighthouse|Googlebot|Bingbot|YandexBot|Baiduspider|DuckDuckBot|Applebot|Facebot|facebookexternalhit|AhrefsBot|SemrushBot|MJ12bot|PetalBot|Slurp|crawler|spider|python-requests|curl\/|wget|scrapy|httpclient/i.test(ua)
-   || !!window.callPhantom || !!window._phantom || !!window.__nightmare
-   || (navigator.languages && navigator.languages.length===0);
- }catch(e){}
+ var timeOk=false, interacted=false, unlocked=false, moves=0, memLead=false;
 
- var timeOk=false, humanOk=false, unlocked=false;
- var unlockedAt=0, lastClick=0, moves=0, leadSentMem=false;
+ /* --- Bot / headless detection --- */
+ function isBot(){
+  try{
+   var n=navigator, ua=n.userAgent||"";
+   if(n.webdriver) return true;
+   if(/HeadlessChrome|PhantomJS|SlimerJS|Selenium|Puppeteer|Playwright|Nightmare|bot|crawl|spider|slurp|facebookexternalhit|Lighthouse|python|curl|wget|httpclient|java\/|okhttp|go-http|node-fetch|axios|scrapy/i.test(ua)) return true;
+   if(window.callPhantom||window._phantom||window.__nightmare||window.domAutomation||window.domAutomationController) return true;
+   if(document.documentElement.getAttribute("webdriver")!==null) return true;
+   if(n.languages!==undefined && n.languages.length===0) return true;
+  }catch(e){}
+  return false;
+ }
+ var bot=isBot();
 
- function setLabel(t){ if(btn.textContent!==t) btn.textContent=t; }
-
- function refresh(){
-  if(isBot||unlocked) return;
-  if(timeOk && humanOk){ unlock(); }
-  else if(timeOk){ setLabel(LABEL_ACT); }
+ /* --- Button state --- */
+ function setLabel(t){btn.textContent=t}
+ function update(){
+  if(unlocked) return;
+  if(bot){setLabel("UNAVAILABLE");return}
+  if(timeOk&&interacted){
+   unlocked=true;
+   btn.href=LINK;
+   btn.target="_blank";
+   btn.rel="noopener noreferrer";
+   btn.removeAttribute("role");
+   btn.removeAttribute("aria-disabled");
+   btn.classList.remove("locked");
+   setLabel("✈️ JOIN TELEGRAM");
+   removeListeners();
+  }else if(timeOk){
+   setLabel("SCROLL OR TAP TO CONTINUE");
+  }else{
+   setLabel("PLEASE WAIT...");
+  }
  }
 
- function unlock(){
-  unlocked=true; unlockedAt=Date.now();
-  btn.href=TG_URL;
-  btn.target="_blank";
-  btn.rel="noopener";
-  btn.classList.remove("locked");
-  btn.removeAttribute("aria-disabled");
-  btn.removeAttribute("role");
-  setLabel(LABEL_OK);
+ /* --- Real interaction detection (trusted events only) --- */
+ function mark(e){
+  if(e&&e.isTrusted===false) return;
+  interacted=true;update();
  }
-
- /* 2. Time gate + real interaction gate */
- if(!isBot){
-  setTimeout(function(){ timeOk=true; refresh(); },MIN_MS);
-
-  var human=function(){
-   if(humanOk) return;
-   humanOk=true;
-   ["touchstart","scroll","wheel","keydown","mousemove"].forEach(function(ev){
-    window.removeEventListener(ev,onEvt,true);
-   });
-   refresh();
-  };
-  var onEvt=function(e){
-   if(e.isTrusted===false) return;           // ignore scripted events
-   if(e.type==="mousemove"){ if(++moves<MOVES_NEEDED) return; }
-   human();
-  };
-  ["touchstart","scroll","wheel","keydown","mousemove"].forEach(function(ev){
-   window.addEventListener(ev,onEvt,{capture:true,passive:true});
-  });
+ function onMove(e){
+  if(e&&e.isTrusted===false) return;
+  if(++moves>MIN_MOVES) mark(e);
  }
-
- /* 3. Click handling: trusted clicks only, Lead once per session */
- function leadAlreadySent(){
-  try{ return sessionStorage.getItem("tg_lead_sent")==="1"; }catch(e){ return leadSentMem; }
+ var evs=[["touchstart",mark],["scroll",mark],["keydown",mark],["mousemove",onMove]];
+ function removeListeners(){
+  evs.forEach(function(x){window.removeEventListener(x[0],x[1])});
  }
- function markLeadSent(){
-  leadSentMem=true;
-  try{ sessionStorage.setItem("tg_lead_sent","1"); }catch(e){}
+ if(!bot){
+  evs.forEach(function(x){window.addEventListener(x[0],x[1],{passive:true})});
+  setTimeout(function(){timeOk=true;update()},MIN_WAIT);
+ }
+ update();
+
+ /* --- Lead once per session --- */
+ function leadSent(){
+  try{return sessionStorage.getItem(LEAD_KEY)==="1"}catch(e){return memLead}
+ }
+ function markLead(){
+  memLead=true;
+  try{sessionStorage.setItem(LEAD_KEY,"1")}catch(e){}
  }
 
  btn.addEventListener("click",function(e){
-  var now=Date.now();
-  if(!e.isTrusted || isBot || !unlocked
-     || now-unlockedAt<CLICK_GUARD_MS
-     || now-lastClick<REPEAT_GUARD_MS){
+  /* Locked, bot, or scripted click: block everything */
+  if(!unlocked||bot||!e.isTrusted){
    e.preventDefault();
    return;
   }
-  lastClick=now;
-  if(!leadAlreadySent()){
-   markLeadSent();
-   if(typeof fbq==="function")
-    fbq("track","Lead",{content_name:"Telegram Join"});
+  if(!leadSent()&&typeof fbq==="function"){
+   markLead();
+   fbq("track","Lead",{content_name:"Telegram Join"});
   }
  });
 })();
